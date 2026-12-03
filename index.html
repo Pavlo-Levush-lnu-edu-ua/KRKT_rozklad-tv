@@ -46,6 +46,105 @@
       background: radial-gradient(1200px 600px at 85% -10%, rgba(212, 167, 44, 0.08), transparent 60%), var(--bg);
     }
 
+    /* ---- Зимова тема «Морозна північ» ----
+       Холодна палітра, повільне північне сяйво вгорі, шаруватий сніг (canvas), морозні кути
+       і «крижане скло» на таблиці. Усе анімоване лише через transform/opacity — легко для ТВ. */
+    body.winter {
+      --divider: #243a5e;
+      --today-tint: rgba(150, 205, 255, 0.075);
+    }
+
+    body.winter .board {
+      background:
+        radial-gradient(900px 480px at 88% -8%, rgba(120, 190, 255, 0.10), transparent 62%),
+        linear-gradient(180deg, #0c1833 0%, var(--bg) 52%, #080e1c 100%);
+    }
+
+    body.winter .weekgrid {
+      border-color: rgba(165, 210, 255, 0.22);
+      background: linear-gradient(180deg, rgba(150, 200, 255, 0.05), transparent 28%), var(--panel);
+      box-shadow:
+        inset 0 1px 0 rgba(225, 242, 255, 0.12),
+        0 30px 80px -42px rgba(110, 175, 255, 0.40);
+    }
+
+    .aurora,
+    .frost,
+    #snow {
+      position: fixed;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 2.2s ease;
+    }
+
+    body.winter .aurora,
+    body.winter .frost,
+    body.winter #snow {
+      opacity: 1;
+    }
+
+    .aurora {
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 55vh;
+      z-index: 27;
+      overflow: hidden;
+    }
+
+    .aurora i {
+      position: absolute;
+      width: 72vw;
+      height: 44vh;
+      border-radius: 50%;
+      background: radial-gradient(closest-side, var(--c), transparent);
+      opacity: 0.12;
+      will-change: transform;
+    }
+
+    .aurora i:nth-child(1) {--c: #2fe0b4; left: -14vw; top: -22vh; animation: auroraA 47s ease-in-out infinite alternate;}
+    .aurora i:nth-child(2) {--c: #5aa9ff; left: 24vw;  top: -26vh; animation: auroraB 59s ease-in-out infinite alternate;}
+    .aurora i:nth-child(3) {--c: #9b7cff; left: 52vw;  top: -20vh; opacity: 0.09; animation: auroraA 53s ease-in-out infinite alternate-reverse;}
+
+    @keyframes auroraA {
+      from {transform: translateX(-7vw) scale(1);}
+      to {transform: translateX(13vw) scale(1.28);}
+    }
+
+    @keyframes auroraB {
+      from {transform: translateX(9vw) scale(1.2);}
+      to {transform: translateX(-12vw) scale(0.92);}
+    }
+
+    .frost {
+      inset: 0;
+      z-index: 28;
+      background:
+        radial-gradient(110% 80% at 0% 0%, rgba(205, 232, 255, 0.10), transparent 36%),
+        radial-gradient(110% 80% at 100% 100%, rgba(205, 232, 255, 0.08), transparent 34%),
+        radial-gradient(ellipse at 50% 50%, transparent 66%, rgba(120, 175, 255, 0.07) 100%);
+    }
+
+    #snow {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 30;
+    }
+
+    body:not(.winter) .aurora,
+    body:not(.winter) .frost,
+    body:not(.winter) #snow,
+    body.ann-preview .aurora,
+    body.ann-preview .frost,
+    body.ann-preview #snow {
+      display: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .aurora i {animation: none;}
+    }
+
     /* ---- Top bar ---- */
     .topbar {
       display: flex;
@@ -1055,6 +1154,9 @@
 </head>
 
 <body>
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="frost" aria-hidden="true"></div>
+  <canvas id="snow" aria-hidden="true"></canvas>
   <div class="board">
     <div class="topbar">
       <div class="inst-group">
@@ -1159,7 +1261,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       scheduleUrl: "", // необов'язково: посилання на schedule.json (напр. з OneDrive), інакше береться локальний schedule.json поруч
       logo: "",
       banner: "",
-      adsEvery: 4 // показувати рекламу після кожних N викладачів (0 — вимкнено)
+      adsEvery: 4, // показувати рекламу після кожних N викладачів (0 — вимкнено)
+      theme: "auto" // оформлення: auto (грудень–лютий — зимове), winter (завжди), off (без сезонного оформлення)
     };
 
     const WEEKDAYS = ["Понеділок", "Вівторок", "Середа", "Четвер", "П'ятниця"];
@@ -1184,6 +1287,90 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     let halfToggle = 0; // 0 = показуємо 1-шу половину пів-пар, 1 = 2-гу
     let teachers = DEFAULT_TEACHERS;
     let config = DEFAULT_CONFIG;
+
+    // ==================== Сезонна тема: зима ====================
+    // Режим: ?theme=winter|off|auto (для перевірки) має пріоритет над config.theme з адмінки.
+    // auto: грудень, січень, лютий. Сніг — canvas у три шари глибини (дрібний далекий, середній, великі
+    // розмиті «боке» поблизу) з поривами вітру; 30 к/с, спрайти малюються готовими, тому дуже легкий для ЦП.
+    // Вимикається при prefers-reduced-motion і коли вкладка прихована.
+    const Snow = (() => {
+      const cv = document.getElementById('snow');
+      const ctx = cv.getContext('2d');
+      let flakes = [], raf = 0, running = false, last = 0, W = 0, H = 0, dpr = 1;
+      const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function sprite(px, stops) {
+        const c = document.createElement('canvas'); c.width = c.height = px;
+        const g = c.getContext('2d'), r = px / 2, gr = g.createRadialGradient(r, r, 0, r, r, r);
+        stops.forEach(([o, a]) => gr.addColorStop(o, `rgba(236,246,255,${a})`));
+        g.fillStyle = gr; g.fillRect(0, 0, px, px);
+        return c;
+      }
+      const crisp = sprite(32, [[0, 1], [0.45, 0.9], [0.75, 0.25], [1, 0]]);
+      const soft = sprite(96, [[0, 0.9], [0.35, 0.45], [0.7, 0.12], [1, 0]]);
+
+      function mode() {
+        const q = new URLSearchParams(location.search).get('theme');
+        const m = (q || config.theme || 'auto').toLowerCase();
+        if (m === 'winter' || m === 'off') return m;
+        const mon = new Date().getMonth(); // 11 = грудень, 0 = січень, 1 = лютий
+        return (mon === 11 || mon === 0 || mon === 1) ? 'winter' : 'off';
+      }
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = innerWidth; H = innerHeight;
+        cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+        const N = Math.max(45, Math.min(130, Math.round(W * H / 17000)));
+        const k = Math.max(0.8, Math.min(1.9, H / 900)); // на великих ТВ сніжинки пропорційно більші
+        const R = (a, b) => a + Math.random() * (b - a);
+        const layer = (n, o) => Array.from({length: n}, () => ({
+          x: Math.random() * W, y: Math.random() * H, ph: Math.random() * 6.28,
+          r: R(o.r[0], o.r[1]) * k, v: R(o.v[0], o.v[1]) * k, a: R(o.a[0], o.a[1]),
+          sw: R(o.sw[0], o.sw[1]), wind: o.wind, spr: o.spr
+        }));
+        flakes = [].concat(
+          layer(Math.round(N * 0.50), {r: [0.8, 1.4], v: [9, 18], a: [0.32, 0.55], sw: [4, 10], wind: 0.4, spr: crisp}),
+          layer(Math.round(N * 0.36), {r: [1.5, 2.7], v: [22, 38], a: [0.55, 0.90], sw: [10, 22], wind: 1.0, spr: crisp}),
+          layer(Math.max(6, Math.round(N * 0.14)), {r: [6, 13], v: [55, 90], a: [0.09, 0.20], sw: [20, 45], wind: 1.8, spr: soft})
+        );
+      }
+
+      function frame(ts) {
+        raf = requestAnimationFrame(frame);
+        if (ts - last < 33) return; // ~30 к/с
+        const dt = Math.min(0.1, (ts - last) / 1000 || 0.033); last = ts;
+        const t = ts / 1000;
+        const wind = Math.sin(t * 0.13) * 14 + Math.sin(t * 0.41 + 1.3) * 7; // px/с, повільні пориви вітру
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        for (const f of flakes) {
+          f.y += f.v * dt; f.x += wind * f.wind * dt; f.ph += dt * 0.8;
+          if (f.y - f.r > H) {f.y = -f.r * 2; f.x = Math.random() * W;}
+          if (f.x < -60) f.x = W + 60; else if (f.x > W + 60) f.x = -60;
+          ctx.globalAlpha = f.a;
+          const d = f.r * 2;
+          ctx.drawImage(f.spr, f.x + Math.sin(f.ph) * f.sw - f.r, f.y - f.r, d, d);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function start() {if (running || reduce) return; running = true; resize(); last = 0; raf = requestAnimationFrame(frame);}
+      function stop() {running = false; cancelAnimationFrame(raf); ctx.clearRect(0, 0, cv.width, cv.height);}
+
+      function apply() {
+        const on = mode() === 'winter';
+        document.body.classList.toggle('winter', on);
+        if (on) start(); else stop();
+      }
+
+      addEventListener('resize', () => {if (running) resize();});
+      document.addEventListener('visibilitychange', () => {
+        if (!running) return;
+        if (document.hidden) {cancelAnimationFrame(raf);} else {last = 0; raf = requestAnimationFrame(frame);}
+      });
+      return {apply, mode};
+    })();
 
     // ---- Реклама / оголошення ----
     let ads = [];
@@ -1795,6 +1982,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const data = await loadData();
       teachers = data.teachers;
       config = data.config;
+      Snow.apply();
       ads = data.ads;
       scheduleHalfFlip();
       render();
@@ -1804,6 +1992,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         const fresh = await loadData();
         teachers = fresh.teachers;
         config = fresh.config;
+        Snow.apply();
         ads = fresh.ads;
         if (teacherIdx >= teachers.length) teacherIdx = 0;
       }, 60000);
