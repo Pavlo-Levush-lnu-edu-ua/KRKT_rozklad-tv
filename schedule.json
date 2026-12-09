@@ -2234,7 +2234,7 @@
   "ads": [
     {
       "id": "ad_mwqe2tzmjfmj",
-      "enabled": true,
+      "enabled": false,
       "kicker": "",
       "title": "ad_seminar_2026",
       "text": "",
@@ -2253,7 +2253,7 @@
     },
     {
       "id": "ann_mxdz2bnon7g4",
-      "enabled": true,
+      "enabled": false,
       "kicker": "",
       "title": "*ESP32* Лаб",
       "text": "",
@@ -2272,7 +2272,7 @@
     },
     {
       "id": "ann_mxdxm9ycxuqq",
-      "enabled": true,
+      "enabled": false,
       "kicker": "",
       "title": "*ESP32* Лаб",
       "text": "",
@@ -2291,7 +2291,7 @@
     },
     {
       "id": "ann_mxdz3i7xkgus",
-      "enabled": true,
+      "enabled": false,
       "kicker": "",
       "title": "*ESP32* Лаб",
       "text": "",
