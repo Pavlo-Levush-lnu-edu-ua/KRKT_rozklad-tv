@@ -2234,7 +2234,7 @@
   "ads": [
     {
       "id": "ad_mwqe2tzmjfmj",
-      "enabled": false,
+      "enabled": true,
       "kicker": "",
       "title": "ad_seminar_2026",
       "text": "",
@@ -2253,7 +2253,7 @@
     },
     {
       "id": "ann_mxdz2bnon7g4",
-      "enabled": false,
+      "enabled": true,
       "kicker": "",
       "title": "*ESP32* Лаб",
       "text": "",
@@ -2272,7 +2272,7 @@
     },
     {
       "id": "ann_mxdxm9ycxuqq",
-      "enabled": false,
+      "enabled": true,
       "kicker": "",
       "title": "*ESP32* Лаб",
       "text": "",
@@ -2291,7 +2291,7 @@
     },
     {
       "id": "ann_mxdz3i7xkgus",
-      "enabled": false,
+      "enabled": true,
       "kicker": "",
       "title": "*ESP32* Лаб",
       "text": "",
@@ -2302,6 +2302,25 @@
       "endDate": "",
       "image": "",
       "video": "esp32_en.mp4",
+      "imageFit": "cover",
+      "imageX": 50,
+      "imageY": 50,
+      "qrUrl": "",
+      "qrLabel": ""
+    },
+    {
+      "id": "ann_my7dp6qwldad",
+      "enabled": true,
+      "kicker": "",
+      "title": "",
+      "text": "",
+      "meta": "",
+      "layout": "video",
+      "duration": 12,
+      "startDate": "",
+      "endDate": "",
+      "image": "",
+      "video": "13c6d35733c7c0ef5247d4ed70cd3676193a671c0_b7c67d441b2eb3ed.mp4",
       "imageFit": "cover",
       "imageX": 50,
       "imageY": 50,
